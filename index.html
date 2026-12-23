@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>채팅 & 투표</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #111; color: #f5f5f5;
+      height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; background: #1a1a1a; border-bottom: 1px solid #2c2c2c;
+    }
+    .tabs { display: flex; gap: 6px; }
+    .tab {
+      background: #2a2a2a; color: #aaa; border: none; border-radius: 6px;
+      padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: #fff; color: #111; }
+    #nickBtn {
+      background: #2a2a2a; color: #fff; border: 1px solid #444;
+      border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    }
+    main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+    .panel { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+    .panel.active { display: flex; }
+    #messages {
+      flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg { max-width: 82%; display: flex; flex-direction: column; gap: 2px; }
+    .msg.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-meta { font-size: 11px; color: #888; }
+    .msg-bubble {
+      background: #262626; padding: 9px 12px; border-radius: 10px;
+      font-size: 14px; line-height: 1.4; word-break: break-word;
+    }
+    .msg.mine .msg-bubble { background: #f5f5f5; color: #111; }
+    .chat-input {
+      display: flex; gap: 8px; padding: 10px 12px; background: #1a1a1a;
+      border-top: 1px solid #2c2c2c;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    input[type="text"] {
+      flex: 1; background: #262626; border: 1px solid #3a3a3a; color: #fff;
+      border-radius: 8px; padding: 10px 12px; font-size: 15px; outline: none;
+    }
+    button.primary {
+      background: #fff; color: #111; border: none; border-radius: 8px;
+      padding: 0 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    #pollPanel { padding: 12px; overflow-y: auto; gap: 14px; }
+    .card {
+      background: #1a1a1a; border: 1px solid #2c2c2c; border-radius: 10px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .poll-q { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .poll-opt {
+      position: relative; background: #262626; border: 1px solid #3a3a3a;
+      border-radius: 8px; padding: 10px; color: #fff; text-align: left;
+      font-size: 14px; cursor: pointer; overflow: hidden;
+    }
+    .poll-opt.selected { border-color: #fff; }
+    .poll-bar {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      background: rgba(255,255,255,0.16); pointer-events: none;
+    }
+    .poll-opt-content {
+      position: relative; display: flex; justify-content: space-between; z-index: 1;
+    }
+    #modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 99;
+    }
+    #modal.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 340px; background: #1a1a1a; border: 1px solid #333;
+      border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-box h2 { font-size: 17px; }
+    .modal-box p { font-size: 13px; color: #aaa; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="tabs">
+      <button class="tab active" data-target="chatPanel">채팅</button>
+      <button class="tab" data-target="pollPanel">투표</button>
+    </div>
+    <button id="nickBtn">닉네임</button>
+  </header>
+
+  <main>
+    <section id="chatPanel" class="panel active">
+      <div id="messages"></div>
+      <form class="chat-input" id="chatForm">
+        <input type="text" id="msgInput" placeholder="메시지 / Pesan" autocomplete="off" />
+        <button type="submit" class="primary">전송</button>
+      </form>
+    </section>
+
+    <section id="pollPanel" class="panel">
+      <form class="card" id="pollForm">
+        <input type="text" id="pollQ" placeholder="투표 질문 / Pertanyaan" required />
+        <input type="text" id="pollOpts" placeholder="선택지 쉼표 구분 (예: 치킨, 피자, 한식)" required />
+        <button type="submit" class="primary" style="padding:10px;">투표 만들기</button>
+      </form>
+      <div id="pollList" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </section>
+  </main>
+
+  <div id="modal">
+    <form class="modal-box" id="nickForm">
+      <h2>닉네임 입력 / Nama</h2>
+      <p>처음 한 번 정하면 저장되며 언제든 바꿀 수 있습니다.</p>
+      <input type="text" id="nickInput" maxlength="20" placeholder="닉네임" required />
+      <button type="submit" class="primary" style="padding:11px;">저장</button>
+    </form>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import { getDatabase, ref, push, set, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBD9oEk-3bBTaDE5ub-6QtSNfxQG1MGdgA",
+      authDomain: "kfc-334.firebaseapp.com",
+      databaseURL: "https://kfc-334-default-rtdb.firebaseio.com",
+      projectId: "kfc-334",
+      storageBucket: "kfc-334.firebasestorage.app",
+      messagingSenderId: "367371267435",
+      appId: "1:367371267435:web:37b54e8cb723ccf622702e",
+      measurementId: "G-YS8CTFE73B"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    let uid = null;
+    let nickname = localStorage.getItem("chat_nickname") || "";
+
+    const nickBtn = document.getElementById("nickBtn");
+    const modal = document.getElementById("modal");
+    const nickInput = document.getElementById("nickInput");
+    const messagesEl = document.getElementById("messages");
+    const pollListEl = document.getElementById("pollList");
+
+    const updateNickUI = () => { nickBtn.textContent = nickname ? `👤 ${nickname}` : "닉네임"; };
+    updateNickUI();
+    if (!nickname) modal.classList.add("open");
+
+    nickBtn.onclick = () => { nickInput.value = nickname; modal.classList.add("open"); };
+    document.getElementById("nickForm").onsubmit = (e) => {
+      e.preventDefault();
+      const val = nickInput.value.trim();
+      if (!val) return;
+      nickname = val;
+      localStorage.setItem("chat_nickname", val);
+      if (uid) set(ref(db, `users/${uid}`), { name: val, updatedAt: serverTimestamp() });
+      updateNickUI();
+      modal.classList.remove("open");
+    };
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab, .panel").forEach(el => el.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.target).classList.add("active");
+      };
+    });
+
+    signInAnonymously(auth).catch(err => alert("연결 실패: " + err.message));
+    onAuthStateChanged(auth, (user) => {
+      if (!user) return;
+      uid = user.uid;
+      if (nickname) set(ref(db, `users/${uid}`), { name: nickname, updatedAt: serverTimestamp() });
+
+      onValue(ref(db, "messages"), (snap) => {
+        const data = snap.val() || {};
+        messagesEl.innerHTML = "";
+        Object.values(data).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(m => {
+          const wrap = document.createElement("div");
+          wrap.className = "msg" + (m.uid === uid ? " mine" : "");
+          const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+          wrap.innerHTML = `<span class="msg-meta">${escapeHtml(m.name)} · ${time}</span><div class="msg-bubble">${escapeHtml(m.text)}</div>`;
+          messagesEl.appendChild(wrap);
+        });
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      });
+
+      onValue(ref(db, "polls"), (snap) => {
+        const data = snap.val() || {};
+        pollListEl.innerHTML = "";
+        Object.entries(data).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0)).forEach(([pid, poll]) => {
+          const votes = poll.votes || {};
+          const total = Object.keys(votes).length;
+          const myVote = votes[uid];
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `<div class="poll-q">${escapeHtml(poll.question)}</div><div class="msg-meta">작성: ${escapeHtml(poll.author || "-")} · 총 ${total}표</div>`;
+
+          (poll.options || []).forEach((opt, idx) => {
+            const count = Object.values(votes).filter(v => v === idx).length;
+            const pct = total ? Math.round((count / total) * 100) : 0;
+            const btn = document.createElement("button");
+            btn.className = "poll-opt" + (myVote === idx ? " selected" : "");
+            btn.innerHTML = `<div class="poll-bar" style="width:${pct}%"></div><div class="poll-opt-content"><span>${escapeHtml(opt)}</span><span>${count}표 (${pct}%)</span></div>`;
+            btn.onclick = () => set(ref(db, `polls/${pid}/votes/${uid}`), idx);
+            card.appendChild(btn);
+          });
+          pollListEl.appendChild(card);
+        });
+      });
+    });
+
+    document.getElementById("chatForm").onsubmit = (e) => {
+      e.preventDefault();
+      if (!uid || !nickname) { modal.classList.add("open"); return; }
+      const input = document.getElementById("msgInput");
+      const text = input.value.trim();
+      if (!text) return;
+      push(ref(db, "messages"), { uid, name: nickname, text, createdAt: serverTimestamp() });
+      input.value = "";
+    };
+
+    document.getElementById("pollForm").onsubmit = (e) => {
+      e.preventDefault();
+      if (!uid || !nickname) { modal.classList.add("open"); return; }
+      const q = document.getElementById("pollQ").value.trim();
+      const opts = document.getElementById("pollOpts").value.split(",").map(s => s.trim()).filter(Boolean);
+      if (!q || opts.length < 2) { alert("질문과 선택지를 2개 이상 입력하세요."); return; }
+      push(ref(db, "polls"), { question: q, options: opts, author: nickname, createdAt: serverTimestamp() });
+      e.target.reset();
+    };
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[s]));
+    }
+  </script>
+</body>
+</html>
