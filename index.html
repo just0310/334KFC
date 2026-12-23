@@ -3,9 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-
-if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인하세요."); return; }
-
   <title>채팅 & 투표</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -15,7 +12,7 @@ if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인
       height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
     }
     header {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: 12px 14px; background: #1a1a1a; border-bottom: 1px solid #2c2c2c;
     }
     .tabs { display: flex; gap: 6px; }
@@ -24,6 +21,13 @@ if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인
       padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
     }
     .tab.active { background: #fff; color: #111; }
+    .header-right { display: flex; align-items: center; gap: 6px; }
+    #statusBadge {
+      font-size: 11px; padding: 4px 7px; border-radius: 999px;
+      background: #2a2a2a; color: #ccc; white-space: nowrap;
+    }
+    #statusBadge.ok { color: #8ef5b3; }
+    #statusBadge.err { color: #ff9b9b; }
     #nickBtn {
       background: #2a2a2a; color: #fff; border: 1px solid #444;
       border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer;
@@ -31,6 +35,10 @@ if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인
     main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
     .panel { flex: 1; display: none; flex-direction: column; overflow: hidden; }
     .panel.active { display: flex; }
+    #errorBanner {
+      display: none; background: #3b1717; color: #ffd4d4; border-bottom: 1px solid #7a2c2c;
+      padding: 8px 12px; font-size: 12px; line-height: 1.4; word-break: break-word;
+    }
     #messages {
       flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
     }
@@ -93,8 +101,13 @@ if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인
       <button class="tab active" data-target="chatPanel">채팅</button>
       <button class="tab" data-target="pollPanel">투표</button>
     </div>
-    <button id="nickBtn">닉네임</button>
+    <div class="header-right">
+      <span id="statusBadge">연결중</span>
+      <button id="nickBtn">닉네임</button>
+    </div>
   </header>
+
+  <div id="errorBanner"></div>
 
   <main>
     <section id="chatPanel" class="panel active">
@@ -146,12 +159,27 @@ if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인
 
     let uid = null;
     let nickname = localStorage.getItem("chat_nickname") || "";
+    let subscribed = false;
 
     const nickBtn = document.getElementById("nickBtn");
     const modal = document.getElementById("modal");
     const nickInput = document.getElementById("nickInput");
     const messagesEl = document.getElementById("messages");
     const pollListEl = document.getElementById("pollList");
+    const statusBadge = document.getElementById("statusBadge");
+    const errorBanner = document.getElementById("errorBanner");
+
+    function showError(msg) {
+      errorBanner.style.display = "block";
+      errorBanner.textContent = msg;
+      statusBadge.textContent = "오류";
+      statusBadge.className = "err";
+    }
+
+    function clearError() {
+      errorBanner.style.display = "none";
+      errorBanner.textContent = "";
+    }
 
     const updateNickUI = () => { nickBtn.textContent = nickname ? `👤 ${nickname}` : "닉네임"; };
     updateNickUI();
@@ -164,7 +192,9 @@ if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인
       if (!val) return;
       nickname = val;
       localStorage.setItem("chat_nickname", val);
-      if (uid) set(ref(db, `users/${uid}`), { name: val, updatedAt: serverTimestamp() });
+      if (uid) {
+        set(ref(db, `users/${uid}`), { name: val, updatedAt: serverTimestamp() }).catch(err => showError("프로필 저장 실패: " + err.message));
+      }
       updateNickUI();
       modal.classList.remove("open");
     };
@@ -177,11 +207,27 @@ if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인
       };
     });
 
-    signInAnonymously(auth).catch(err => alert("연결 실패: " + err.message));
+    signInAnonymously(auth).catch(err => {
+      showError(`익명 로그인 실패 (${err.code || "error"}): Firebase Authentication에서 익명 사용 설정을 확인하세요.`);
+    });
+
     onAuthStateChanged(auth, (user) => {
-      if (!user) return;
+      if (!user) {
+        statusBadge.textContent = "미연결";
+        statusBadge.className = "err";
+        return;
+      }
       uid = user.uid;
-      if (nickname) set(ref(db, `users/${uid}`), { name: nickname, updatedAt: serverTimestamp() });
+      statusBadge.textContent = "연결됨";
+      statusBadge.className = "ok";
+      clearError();
+
+      if (nickname) {
+        set(ref(db, `users/${uid}`), { name: nickname, updatedAt: serverTimestamp() }).catch(() => {});
+      }
+
+      if (subscribed) return;
+      subscribed = true;
 
       onValue(ref(db, "messages"), (snap) => {
         const data = snap.val() || {};
@@ -194,7 +240,7 @@ if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인
           messagesEl.appendChild(wrap);
         });
         messagesEl.scrollTop = messagesEl.scrollHeight;
-      });
+      }, (err) => showError("채팅 읽기 실패: " + err.message));
 
       onValue(ref(db, "polls"), (snap) => {
         const data = snap.val() || {};
@@ -213,32 +259,42 @@ if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인
             const btn = document.createElement("button");
             btn.className = "poll-opt" + (myVote === idx ? " selected" : "");
             btn.innerHTML = `<div class="poll-bar" style="width:${pct}%"></div><div class="poll-opt-content"><span>${escapeHtml(opt)}</span><span>${count}표 (${pct}%)</span></div>`;
-            btn.onclick = () => set(ref(db, `polls/${pid}/votes/${uid}`), idx);
+            btn.onclick = () => set(ref(db, `polls/${pid}/votes/${uid}`), idx).catch(err => showError("투표 실패: " + err.message));
             card.appendChild(btn);
           });
           pollListEl.appendChild(card);
         });
-      });
+      }, (err) => showError("투표 읽기 실패: " + err.message));
     });
 
     document.getElementById("chatForm").onsubmit = (e) => {
       e.preventDefault();
-      if (!uid || !nickname) { modal.classList.add("open"); return; }
+      if (!nickname) { modal.classList.add("open"); return; }
+      if (!uid) {
+        showError("아직 인증 ID가 없습니다. 상단 오류 문구를 확인하거나 잠시 후 다시 시도하세요.");
+        return;
+      }
       const input = document.getElementById("msgInput");
       const text = input.value.trim();
       if (!text) return;
-      push(ref(db, "messages"), { uid, name: nickname, text, createdAt: serverTimestamp() });
-      input.value = "";
+      push(ref(db, "messages"), { uid, name: nickname, text, createdAt: serverTimestamp() })
+        .then(() => { input.value = ""; clearError(); })
+        .catch(err => showError("전송 실패: " + err.message));
     };
 
     document.getElementById("pollForm").onsubmit = (e) => {
       e.preventDefault();
-      if (!uid || !nickname) { modal.classList.add("open"); return; }
+      if (!nickname) { modal.classList.add("open"); return; }
+      if (!uid) {
+        showError("아직 인증 ID가 없습니다. 상단 오류 문구를 확인하세요.");
+        return;
+      }
       const q = document.getElementById("pollQ").value.trim();
       const opts = document.getElementById("pollOpts").value.split(",").map(s => s.trim()).filter(Boolean);
       if (!q || opts.length < 2) { alert("질문과 선택지를 2개 이상 입력하세요."); return; }
-      push(ref(db, "polls"), { question: q, options: opts, author: nickname, createdAt: serverTimestamp() });
-      e.target.reset();
+      push(ref(db, "polls"), { question: q, options: opts, author: nickname, createdAt: serverTimestamp() })
+        .then(() => { e.target.reset(); clearError(); })
+        .catch(err => showError("투표 생성 실패: " + err.message));
     };
 
     function escapeHtml(str) {
