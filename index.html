@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+
+if (!uid) { alert("인증 대기 중입니다. 익명 로그인 설정을 확인하세요."); return; }
+
   <title>채팅 & 투표</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
