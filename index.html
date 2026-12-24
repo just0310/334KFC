@@ -74,33 +74,47 @@
       background: var(--bg); color: var(--text);
       height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
     }
+
     header {
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 8px 12px; display: flex; flex-direction: column; gap: 8px;
     }
-    .tabs { display: flex; gap: 6px; }
-    .tab {
-      background: var(--surface-2); color: var(--muted); border: none; border-radius: 6px;
-      padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    .header-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
-    .tab.active { background: var(--accent); color: var(--accent-text); }
-    .header-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .room-switch {
+      display: flex; background: var(--surface-2); border-radius: 8px; padding: 3px; gap: 3px;
+    }
+    .room-btn {
+      background: transparent; color: var(--muted); border: none; border-radius: 6px;
+      padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .room-btn.active { background: var(--accent); color: var(--accent-text); }
+
+    .header-right { display: flex; align-items: center; gap: 6px; }
     .chip-btn {
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border-2);
-      border-radius: 6px; padding: 6px 9px; font-size: 12px; cursor: pointer; white-space: nowrap;
-      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 7px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
     }
-    select.chip-btn { outline: none; }
-    #statusBadge {
-      font-size: 11px; padding: 4px 7px; border-radius: 999px;
-      background: var(--surface-2); color: var(--muted); white-space: nowrap;
+    #statusDot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0;
     }
-    #statusBadge.ok { color: #22c55e; }
-    #statusBadge.err { color: #ef4444; }
+    #statusDot.ok { background: #22c55e; }
+    #statusDot.err { background: #ef4444; }
+
+    .tabs { display: none; gap: 6px; }
+    .tabs.visible { display: flex; }
+    .tab {
+      flex: 1; background: var(--surface-2); color: var(--muted); border: none; border-radius: 7px;
+      padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: var(--accent); color: var(--accent-text); }
+
     main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
     .panel { flex: 1; display: none; flex-direction: column; overflow: hidden; }
     .panel.active { display: flex; }
+
     #errorBanner {
       display: none; background: #3b1717; color: #ffd4d4; border-bottom: 1px solid #7a2c2c;
       padding: 8px 12px; font-size: 12px; line-height: 1.4; word-break: break-word;
@@ -114,8 +128,12 @@
     }
     #missedBanner.open { display: flex; }
     .missed-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
     #messages {
       flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .empty-msg {
+      margin: auto; color: var(--muted); font-size: 13px; text-align: center;
     }
     .avatar {
       width: 28px; height: 28px; border-radius: 50%; object-fit: cover;
@@ -151,12 +169,13 @@
       cursor: pointer; padding: 2px 4px; white-space: nowrap; text-decoration: underline;
     }
     .edited-tag { font-size: 10px; opacity: 0.7; margin-left: 4px; }
+
     .chat-input {
       display: flex; gap: 8px; padding: 10px 12px; background: var(--surface);
       border-top: 1px solid var(--border);
       padding-bottom: max(10px, env(safe-area-inset-bottom));
     }
-    input[type="text"], input[type="password"] {
+    input[type="text"], input[type="password"], select.full-select {
       flex: 1; background: var(--surface-2); border: 1px solid var(--border-2); color: var(--text);
       border-radius: 8px; padding: 10px 12px; font-size: 15px; outline: none;
     }
@@ -166,14 +185,14 @@
     }
     button.danger {
       background: var(--danger); color: #fff; border: none; border-radius: 8px;
-      padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+      padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
     }
     button.ghost {
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border-2);
-      border-radius: 6px; padding: 5px 9px; font-size: 12px; cursor: pointer;
+      border-radius: 6px; padding: 7px 10px; font-size: 12.5px; cursor: pointer;
     }
-    #pollPanel { padding: 12px; overflow-y: auto; gap: 14px; }
-    .poll-toolbar { display: flex; justify-content: flex-end; gap: 8px; }
+
+    #pollPanel { padding: 12px; overflow-y: auto; gap: 12px; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
       padding: 12px; display: flex; flex-direction: column; gap: 8px;
@@ -194,6 +213,7 @@
     .poll-opt-content {
       position: relative; display: flex; justify-content: space-between; z-index: 1;
     }
+
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.82);
       display: none; align-items: center; justify-content: center; padding: 20px; z-index: 99;
@@ -205,8 +225,14 @@
       max-height: 85dvh; overflow-y: auto;
     }
     .modal-box h2 { font-size: 17px; }
-    .modal-box p { font-size: 13px; color: var(--muted); }
+    .modal-box p { font-size: 13px; color: var(--muted); line-height: 1.4; }
     .modal-row { display: flex; gap: 8px; justify-content: flex-end; }
+    .setting-section {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 12px; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .setting-label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
     .avatar-picker {
       display: flex; align-items: center; gap: 12px;
       background: var(--surface-2); border: 1px solid var(--border);
@@ -222,26 +248,20 @@
 </head>
 <body>
   <header>
-    <div class="tabs">
-      <button class="tab active" data-target="chatPanel">채팅</button>
-      <button class="tab" data-target="pollPanel">투표</button>
+    <div class="header-top">
+      <div class="room-switch" role="tablist" aria-label="채팅방 선택">
+        <button type="button" class="room-btn active" data-room="guild">길드채팅</button>
+        <button type="button" class="room-btn" data-room="r4" id="r4RoomBtn">R4방 🔒</button>
+      </div>
+      <div class="header-right">
+        <span id="statusDot" title="연결중"></span>
+        <button id="onlineBtn" class="chip-btn" type="button">접속 0명</button>
+        <button id="settingsBtn" class="chip-btn" type="button">설정</button>
+      </div>
     </div>
-    <div class="header-right">
-      <span id="statusBadge">연결중</span>
-      <button id="onlineBtn" class="chip-btn">접속 0명</button>
-      <select id="themeSelect" class="chip-btn" aria-label="테마 선택">
-        <option value="dark">다크</option>
-        <option value="midnight">미드나잇</option>
-        <option value="forest">포레스트</option>
-        <option value="wine">와인</option>
-        <option value="espresso">에스프레소</option>
-        <option value="slate">슬레이트</option>
-        <option value="cobalt">코발트</option>
-        <option value="purple">퍼플</option>
-        <option value="teal">틸</option>
-        <option value="paper">라이트</option>
-      </select>
-      <button id="nickBtn" class="chip-btn">닉네임</button>
+    <div class="tabs" id="subTabs">
+      <button class="tab active" data-target="chatPanel" id="chatTabBtn" type="button">R4방</button>
+      <button class="tab" data-target="pollPanel" id="pollTabBtn" type="button">투표</button>
     </div>
   </header>
 
@@ -252,30 +272,81 @@
       <div id="missedBanner">
         <span id="missedTitle">안 읽은 채팅</span>
         <div class="missed-actions">
-          <button type="button" class="primary" id="jumpMissedBtn" style="padding:5px 10px; font-size:12px;">그 위치로 이동</button>
+          <button type="button" class="primary" id="jumpMissedBtn" style="padding:5px 10px; font-size:12px;">이동</button>
           <button type="button" class="ghost" id="dismissMissedBtn">확인</button>
         </div>
       </div>
       <div id="messages"></div>
       <form class="chat-input" id="chatForm">
-        <input type="text" id="msgInput" placeholder="메시지 / Pesan" autocomplete="off" />
+        <input type="text" id="msgInput" placeholder="길드채팅 메시지 / Pesan" autocomplete="off" />
         <button type="submit" class="primary">전송</button>
       </form>
     </section>
 
     <section id="pollPanel" class="panel">
-      <div class="poll-toolbar">
-        <button id="resetBtn" class="danger" type="button">초기화</button>
-      </div>
       <form class="card" id="pollForm">
         <input type="text" id="pollQ" placeholder="투표 질문 / Pertanyaan" required />
         <input type="text" id="pollOpts" placeholder="선택지 쉼표 구분 (예: 치킨, 피자, 한식)" required />
-        <button type="submit" class="primary" style="padding:10px;">투표 만들기</button>
+        <button type="submit" class="primary" style="padding:10px;">R4 투표 만들기</button>
       </form>
       <div id="pollList" style="display:flex; flex-direction:column; gap:12px;"></div>
     </section>
   </main>
 
+  <!-- 설정 모달 -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2>설정</h2>
+      <div class="setting-section">
+        <div class="setting-label">프로필</div>
+        <button type="button" class="ghost" id="openProfileFromSettingsBtn" style="display:flex; align-items:center; justify-content:space-between; padding:10px;">
+          <span style="display:inline-flex; align-items:center; gap:8px;">
+            <span id="settingsAvatar" class="avatar avatar-sm">?</span>
+            <span id="settingsNickText">닉네임 설정</span>
+          </span>
+          <span style="color:var(--muted); font-size:12px;">변경 ›</span>
+        </button>
+      </div>
+      <div class="setting-section">
+        <div class="setting-label">화면 색깔 (테마)</div>
+        <select id="themeSelect" class="full-select" aria-label="테마 선택">
+          <option value="dark">다크</option>
+          <option value="midnight">미드나잇</option>
+          <option value="forest">포레스트</option>
+          <option value="wine">와인</option>
+          <option value="espresso">에스프레소</option>
+          <option value="slate">슬레이트</option>
+          <option value="cobalt">코발트</option>
+          <option value="purple">퍼플</option>
+          <option value="teal">틸</option>
+          <option value="paper">라이트</option>
+        </select>
+      </div>
+      <div class="setting-section">
+        <div class="setting-label">방 관리</div>
+        <p id="resetTargetDesc">현재 방(길드채팅)의 채팅만 초기화합니다.</p>
+        <button type="button" class="danger" id="openResetFromSettingsBtn">현재 방 초기화</button>
+      </div>
+      <div class="modal-row">
+        <button type="button" class="ghost" id="closeSettingsBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- R4방 비밀번호 모달 -->
+  <div id="r4PwModal" class="modal-backdrop">
+    <form class="modal-box" id="r4PwForm">
+      <h2>R4방 입장</h2>
+      <p>R4방 비밀번호 6자리를 입력하세요.</p>
+      <input type="password" id="r4PwInput" inputmode="numeric" maxlength="6" placeholder="비밀번호" required />
+      <div class="modal-row">
+        <button type="button" class="ghost" id="cancelR4PwBtn">취소</button>
+        <button type="submit" class="primary" style="padding:9px 16px;">입장</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 프로필 모달 -->
   <div id="nickModal" class="modal-backdrop">
     <form class="modal-box" id="nickForm">
       <h2>프로필 설정 / Profil</h2>
@@ -298,6 +369,7 @@
     </form>
   </div>
 
+  <!-- 접속자 모달 -->
   <div id="onlineModal" class="modal-backdrop">
     <div class="modal-box">
       <h2>현재 접속자</h2>
@@ -308,10 +380,11 @@
     </div>
   </div>
 
+  <!-- 초기화 모달 -->
   <div id="resetModal" class="modal-backdrop">
     <form class="modal-box" id="resetForm">
-      <h2>채팅·투표 초기화</h2>
-      <p>초기화하려면 비밀번호 4자리를 입력하세요.</p>
+      <h2 id="resetModalTitle">길드채팅 초기화</h2>
+      <p id="resetModalDesc">길드채팅을 초기화하려면 비밀번호 4자리를 입력하세요.</p>
       <input type="password" id="resetPwInput" inputmode="numeric" maxlength="4" placeholder="비밀번호" required />
       <div class="modal-row">
         <button type="button" class="ghost" id="cancelResetBtn">취소</button>
@@ -320,6 +393,7 @@
     </form>
   </div>
 
+  <!-- 투표 수정 모달 -->
   <div id="editPollModal" class="modal-backdrop">
     <form class="modal-box" id="editPollForm">
       <h2>투표 수정</h2>
@@ -349,15 +423,22 @@
     };
 
     const RESET_PIN = "0929";
+    const R4_PIN = "334334";
+    const ROOM_LABELS = { guild: "길드채팅", r4: "R4방" };
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getDatabase(app);
 
     let uid = null;
+    let currentRoom = "guild";
+    let r4Unlocked = sessionStorage.getItem("r4_unlocked") === "1";
     let nickname = localStorage.getItem("chat_nickname") || "";
     let avatar = localStorage.getItem("chat_avatar") || "";
     let pendingAvatar = avatar;
-    let subscribed = false;
+    let presenceSubscribed = false;
+    let roomUnsubMsgs = null;
+    let roomUnsubPolls = null;
     let editingPollId = null;
     let latestPolls = {};
     let missedBaselineChecked = false;
@@ -374,28 +455,76 @@
       localStorage.setItem("chat_theme", themeSelect.value);
     };
 
-    const nickBtn = document.getElementById("nickBtn");
+    const statusDot = document.getElementById("statusDot");
+    const errorBanner = document.getElementById("errorBanner");
+    const r4RoomBtn = document.getElementById("r4RoomBtn");
+    const subTabs = document.getElementById("subTabs");
+    const chatTabBtn = document.getElementById("chatTabBtn");
+    const chatPanel = document.getElementById("chatPanel");
+    const pollPanel = document.getElementById("pollPanel");
+    const msgInput = document.getElementById("msgInput");
+    const messagesEl = document.getElementById("messages");
+    const pollListEl = document.getElementById("pollList");
+    const missedBanner = document.getElementById("missedBanner");
+    const missedTitle = document.getElementById("missedTitle");
+    const jumpMissedBtn = document.getElementById("jumpMissedBtn");
+
+    const settingsModal = document.getElementById("settingsModal");
+    const settingsAvatar = document.getElementById("settingsAvatar");
+    const settingsNickText = document.getElementById("settingsNickText");
+    const resetTargetDesc = document.getElementById("resetTargetDesc");
+
+    const r4PwModal = document.getElementById("r4PwModal");
+    const r4PwInput = document.getElementById("r4PwInput");
+
     const nickModal = document.getElementById("nickModal");
     const nickInput = document.getElementById("nickInput");
     const avatarPreview = document.getElementById("avatarPreview");
     const avatarFileInput = document.getElementById("avatarFileInput");
     const removeAvatarBtn = document.getElementById("removeAvatarBtn");
     const closeNickBtn = document.getElementById("closeNickBtn");
+
     const onlineBtn = document.getElementById("onlineBtn");
     const onlineModal = document.getElementById("onlineModal");
     const onlineList = document.getElementById("onlineList");
+
     const resetModal = document.getElementById("resetModal");
+    const resetModalTitle = document.getElementById("resetModalTitle");
+    const resetModalDesc = document.getElementById("resetModalDesc");
     const resetPwInput = document.getElementById("resetPwInput");
+
     const editPollModal = document.getElementById("editPollModal");
     const editPollQ = document.getElementById("editPollQ");
     const editPollOpts = document.getElementById("editPollOpts");
-    const missedBanner = document.getElementById("missedBanner");
-    const missedTitle = document.getElementById("missedTitle");
-    const jumpMissedBtn = document.getElementById("jumpMissedBtn");
-    const messagesEl = document.getElementById("messages");
-    const pollListEl = document.getElementById("pollList");
-    const statusBadge = document.getElementById("statusBadge");
-    const errorBanner = document.getElementById("errorBanner");
+
+    function showChatTab() {
+      document.querySelectorAll(".tab, .panel").forEach(el => el.classList.remove("active"));
+      chatTabBtn.classList.add("active");
+      chatPanel.classList.add("active");
+    }
+
+    function updateRoomUI() {
+      const label = ROOM_LABELS[currentRoom];
+      const isR4 = currentRoom === "r4";
+
+      document.querySelectorAll(".room-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.room === currentRoom);
+      });
+      r4RoomBtn.textContent = r4Unlocked ? "R4방" : "R4방 🔒";
+      subTabs.classList.toggle("visible", isR4);
+      chatTabBtn.textContent = label;
+      msgInput.placeholder = `${label} 메시지 / Pesan`;
+
+      if (!isR4) {
+        showChatTab();
+        resetTargetDesc.textContent = `현재 방(${label})의 채팅만 초기화합니다.`;
+        resetModalDesc.textContent = `${label}의 채팅을 초기화하려면 비밀번호 4자리를 입력하세요.`;
+      } else {
+        resetTargetDesc.textContent = `현재 방(${label})의 채팅과 투표만 초기화합니다.`;
+        resetModalDesc.textContent = `${label}의 채팅·투표를 초기화하려면 비밀번호 4자리를 입력하세요.`;
+      }
+      resetModalTitle.textContent = `${label} 초기화`;
+    }
 
     function renderAvatarContent(el, src, name) {
       if (src) {
@@ -406,14 +535,9 @@
       }
     }
 
-    function updateNickUI() {
-      nickBtn.innerHTML = "";
-      const av = document.createElement("span");
-      av.className = "avatar avatar-sm";
-      renderAvatarContent(av, avatar, nickname);
-      const label = document.createElement("span");
-      label.textContent = nickname || "닉네임";
-      nickBtn.append(av, label);
+    function updateProfileUI() {
+      renderAvatarContent(settingsAvatar, avatar, nickname);
+      settingsNickText.textContent = nickname || "닉네임 설정";
     }
 
     function resizeImageToDataUrl(file, size = 128, quality = 0.78) {
@@ -448,12 +572,30 @@
       nickModal.classList.add("open");
     }
 
-    updateNickUI();
+    updateRoomUI();
+    updateProfileUI();
     if (!nickname) openProfileModal();
 
-    nickBtn.onclick = openProfileModal;
-    closeNickBtn.onclick = () => { if (nickname) nickModal.classList.remove("open"); };
+    // 설정 모달
+    document.getElementById("settingsBtn").onclick = () => {
+      updateRoomUI();
+      updateProfileUI();
+      settingsModal.classList.add("open");
+    };
+    document.getElementById("closeSettingsBtn").onclick = () => settingsModal.classList.remove("open");
+    document.getElementById("openProfileFromSettingsBtn").onclick = () => {
+      settingsModal.classList.remove("open");
+      openProfileModal();
+    };
+    document.getElementById("openResetFromSettingsBtn").onclick = () => {
+      settingsModal.classList.remove("open");
+      resetPwInput.value = "";
+      resetModal.classList.add("open");
+      resetPwInput.focus();
+    };
 
+    // 프로필 모달
+    closeNickBtn.onclick = () => { if (nickname) nickModal.classList.remove("open"); };
     avatarFileInput.onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -466,16 +608,13 @@
         avatarFileInput.value = "";
       }
     };
-
     removeAvatarBtn.onclick = () => {
       pendingAvatar = "";
       renderAvatarContent(avatarPreview, "", nickInput.value || nickname);
     };
-
     nickInput.oninput = () => {
       if (!pendingAvatar) renderAvatarContent(avatarPreview, "", nickInput.value);
     };
-
     document.getElementById("nickForm").onsubmit = (e) => {
       e.preventDefault();
       const val = nickInput.value.trim();
@@ -488,28 +627,63 @@
         else localStorage.removeItem("chat_avatar");
       } catch (_) {}
       syncPresence();
-      updateNickUI();
+      updateProfileUI();
       nickModal.classList.remove("open");
     };
 
-    function getLastSeenKey() {
-      return uid ? `chat_last_seen_${uid}` : "chat_last_seen";
+    // 방 전환
+    function switchRoom(room) {
+      if (room === "r4" && !r4Unlocked) {
+        r4PwInput.value = "";
+        r4PwModal.classList.add("open");
+        r4PwInput.focus();
+        return;
+      }
+      if (currentRoom === room) return;
+      currentRoom = room;
+      missedBaselineChecked = false;
+      firstUnreadMid = null;
+      initialScrollDone = false;
+      missedBanner.classList.remove("open");
+      updateRoomUI();
+      subscribeRoom();
     }
 
+    document.querySelectorAll(".room-btn").forEach(btn => {
+      btn.onclick = () => switchRoom(btn.dataset.room);
+    });
+
+    document.getElementById("cancelR4PwBtn").onclick = () => r4PwModal.classList.remove("open");
+    document.getElementById("r4PwForm").onsubmit = (e) => {
+      e.preventDefault();
+      if (r4PwInput.value !== R4_PIN) {
+        alert("R4방 비밀번호가 올바르지 않습니다.");
+        r4PwInput.value = "";
+        r4PwInput.focus();
+        return;
+      }
+      r4Unlocked = true;
+      sessionStorage.setItem("r4_unlocked", "1");
+      r4PwModal.classList.remove("open");
+      switchRoom("r4");
+    };
+
+    // 안 읽은 메시지
+    function getLastSeenKey() {
+      return uid ? `chat_last_seen_${currentRoom}_${uid}` : `chat_last_seen_${currentRoom}`;
+    }
     function markSeenNow() {
       const now = Date.now();
       localStorage.setItem(getLastSeenKey(), String(now));
-      localStorage.setItem("chat_last_seen", String(now));
       missedBaselineTs = now;
       firstUnreadMid = null;
       missedBanner.classList.remove("open");
     }
-
     function updateMissedJump(sortedEntries) {
       if (missedBaselineChecked) return;
       missedBaselineChecked = true;
 
-      const stored = Number(localStorage.getItem(getLastSeenKey()) || localStorage.getItem("chat_last_seen") || 0);
+      const stored = Number(localStorage.getItem(getLastSeenKey()) || 0);
       if (!stored) {
         markSeenNow();
         return;
@@ -522,12 +696,10 @@
         missedBanner.classList.remove("open");
         return;
       }
-
       firstUnreadMid = unread[0][0];
       missedTitle.textContent = `안 읽은 채팅 ${unread.length}건`;
       missedBanner.classList.add("open");
     }
-
     jumpMissedBtn.onclick = () => {
       if (!firstUnreadMid) return;
       const target = messagesEl.querySelector(`[data-mid="${CSS.escape(firstUnreadMid)}"]`);
@@ -539,28 +711,27 @@
       }
       markSeenNow();
     };
-
     document.getElementById("dismissMissedBtn").onclick = markSeenNow;
 
     function showError(msg) {
       errorBanner.style.display = "block";
       errorBanner.textContent = msg;
-      statusBadge.textContent = "오류";
-      statusBadge.className = "err";
+      statusDot.className = "err";
+      statusDot.title = "오류";
     }
     function clearError() {
       errorBanner.style.display = "none";
       errorBanner.textContent = "";
+      if (uid) {
+        statusDot.className = "ok";
+        statusDot.title = "연결됨";
+      }
     }
 
     onlineBtn.onclick = () => onlineModal.classList.add("open");
     document.getElementById("closeOnlineBtn").onclick = () => onlineModal.classList.remove("open");
 
-    document.getElementById("resetBtn").onclick = () => {
-      resetPwInput.value = "";
-      resetModal.classList.add("open");
-      resetPwInput.focus();
-    };
+    // 초기화 실행 (현재 방만)
     document.getElementById("cancelResetBtn").onclick = () => resetModal.classList.remove("open");
     document.getElementById("resetForm").onsubmit = (e) => {
       e.preventDefault();
@@ -568,7 +739,11 @@
         alert("비밀번호가 올바르지 않습니다.");
         return;
       }
-      Promise.all([remove(ref(db, "messages")), remove(ref(db, "polls"))])
+      const room = currentRoom;
+      const tasks = [remove(ref(db, `messages/${room}`))];
+      if (room === "r4") tasks.push(remove(ref(db, `polls/${room}`)));
+
+      Promise.all(tasks)
         .then(() => {
           resetModal.classList.remove("open");
           firstUnreadMid = null;
@@ -578,6 +753,7 @@
         .catch(err => showError("초기화 실패: " + err.message));
     };
 
+    // 투표 수정 (R4 전용)
     document.getElementById("cancelEditPollBtn").onclick = () => {
       editingPollId = null;
       editPollModal.classList.remove("open");
@@ -596,7 +772,7 @@
       Object.entries(prev.votes || {}).forEach(([voterUid, idx]) => {
         if (typeof idx === "number" && idx >= 0 && idx < options.length) validVotes[voterUid] = idx;
       });
-      update(ref(db, `polls/${editingPollId}`), {
+      update(ref(db, `polls/r4/${editingPollId}`), {
         question,
         options,
         votes: validVotes,
@@ -611,8 +787,10 @@
         .catch(err => showError("투표 수정 실패: " + err.message));
     };
 
+    // R4 채팅/투표 탭 전환
     document.querySelectorAll(".tab").forEach(btn => {
       btn.onclick = () => {
+        if (currentRoom !== "r4") return;
         document.querySelectorAll(".tab, .panel").forEach(el => el.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById(btn.dataset.target).classList.add("active");
@@ -630,101 +808,71 @@
       }).catch(() => {});
     }
 
-    signInAnonymously(auth).catch(err => {
-      showError(`익명 로그인 실패 (${err.code || "error"}): Firebase Authentication에서 익명 사용 설정을 확인하세요.`);
-    });
+    function subscribeRoom() {
+      if (!uid) return;
+      if (roomUnsubMsgs) { roomUnsubMsgs(); roomUnsubMsgs = null; }
+      if (roomUnsubPolls) { roomUnsubPolls(); roomUnsubPolls = null; }
 
-    onAuthStateChanged(auth, (user) => {
-      if (!user) {
-        statusBadge.textContent = "미연결";
-        statusBadge.className = "err";
-        return;
-      }
-      uid = user.uid;
-      statusBadge.textContent = "연결됨";
-      statusBadge.className = "ok";
-      clearError();
-      syncPresence();
+      const room = currentRoom;
 
-      if (subscribed) return;
-      subscribed = true;
-
-      onValue(ref(db, "presence"), (snap) => {
-        const data = snap.val() || {};
-        const entries = Object.values(data);
-        onlineBtn.textContent = `접속 ${entries.length}명`;
-        onlineList.innerHTML = "";
-        if (!entries.length) {
-          onlineList.innerHTML = `<div class="msg-time">접속 중인 사용자가 없습니다.</div>`;
-          return;
-        }
-        entries.forEach(u => {
-          const item = document.createElement("div");
-          item.className = "user-item";
-          const av = document.createElement("span");
-          av.className = "avatar";
-          renderAvatarContent(av, u.avatar || "", u.name || "익명");
-          const nm = document.createElement("span");
-          nm.textContent = u.name || "익명";
-          item.append(av, nm);
-          onlineList.appendChild(item);
-        });
-      }, (err) => showError("접속자 읽기 실패: " + err.message));
-
-      onValue(ref(db, "messages"), (snap) => {
+      roomUnsubMsgs = onValue(ref(db, `messages/${room}`), (snap) => {
         const data = snap.val() || {};
         const sorted = Object.entries(data).sort((a, b) => (Number(a[1].createdAt) || 0) - (Number(b[1].createdAt) || 0));
 
         updateMissedJump(sorted);
 
         messagesEl.innerHTML = "";
-        sorted.forEach(([mid, m]) => {
-          const isMine = m.uid === uid;
-          const wrap = document.createElement("div");
-          wrap.className = "msg" + (isMine ? " mine" : "");
-          wrap.dataset.mid = mid;
+        if (!sorted.length) {
+          messagesEl.innerHTML = `<div class="empty-msg">${ROOM_LABELS[room]}에 아직 메시지가 없습니다.</div>`;
+        } else {
+          sorted.forEach(([mid, m]) => {
+            const isMine = m.uid === uid;
+            const wrap = document.createElement("div");
+            wrap.className = "msg" + (isMine ? " mine" : "");
+            wrap.dataset.mid = mid;
 
-          const av = document.createElement("span");
-          av.className = "avatar";
-          renderAvatarContent(av, m.avatar || "", m.name || "익명");
+            const av = document.createElement("span");
+            av.className = "avatar";
+            renderAvatarContent(av, m.avatar || "", m.name || "익명");
 
-          const body = document.createElement("div");
-          body.className = "msg-body";
+            const body = document.createElement("div");
+            body.className = "msg-body";
 
-          const time = m.createdAt ? new Date(Number(m.createdAt)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-          const editedHtml = m.edited ? `<span class="edited-tag">(수정됨)</span>` : "";
+            const time = m.createdAt ? new Date(Number(m.createdAt)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+            const editedHtml = m.edited ? `<span class="edited-tag">(수정됨)</span>` : "";
 
-          body.innerHTML = `
-            <div class="msg-header">
-              <span class="msg-name">${escapeHtml(m.name)}</span>
-              <span class="msg-time">${time}</span>
-            </div>
-            <div class="msg-row">
-              <div class="msg-bubble">${escapeHtml(m.text)}${editedHtml}</div>
-            </div>
-          `;
+            body.innerHTML = `
+              <div class="msg-header">
+                <span class="msg-name">${escapeHtml(m.name)}</span>
+                <span class="msg-time">${time}</span>
+              </div>
+              <div class="msg-row">
+                <div class="msg-bubble">${escapeHtml(m.text)}${editedHtml}</div>
+              </div>
+            `;
 
-          if (isMine) {
-            const editBtn = document.createElement("button");
-            editBtn.className = "edit-btn";
-            editBtn.textContent = "수정";
-            editBtn.onclick = () => {
-              const nextText = prompt("메시지 수정:", m.text);
-              if (nextText === null) return;
-              const trimmed = nextText.trim();
-              if (!trimmed || trimmed === m.text) return;
-              update(ref(db, `messages/${mid}`), {
-                text: trimmed,
-                edited: true,
-                updatedAt: serverTimestamp()
-              }).catch(err => showError("수정 실패: " + err.message));
-            };
-            body.querySelector(".msg-row").appendChild(editBtn);
-          }
+            if (isMine) {
+              const editBtn = document.createElement("button");
+              editBtn.className = "edit-btn";
+              editBtn.textContent = "수정";
+              editBtn.onclick = () => {
+                const nextText = prompt("메시지 수정:", m.text);
+                if (nextText === null) return;
+                const trimmed = nextText.trim();
+                if (!trimmed || trimmed === m.text) return;
+                update(ref(db, `messages/${room}/${mid}`), {
+                  text: trimmed,
+                  edited: true,
+                  updatedAt: serverTimestamp()
+                }).catch(err => showError("수정 실패: " + err.message));
+              };
+              body.querySelector(".msg-row").appendChild(editBtn);
+            }
 
-          wrap.append(av, body);
-          messagesEl.appendChild(wrap);
-        });
+            wrap.append(av, body);
+            messagesEl.appendChild(wrap);
+          });
+        }
 
         if (!initialScrollDone) {
           initialScrollDone = true;
@@ -739,81 +887,136 @@
         messagesEl.scrollTop = messagesEl.scrollHeight;
       }, (err) => showError("채팅 읽기 실패: " + err.message));
 
-      onValue(ref(db, "polls"), (snap) => {
-        const data = snap.val() || {};
-        latestPolls = data;
-        pollListEl.innerHTML = "";
-        Object.entries(data).sort((a, b) => (Number(b[1].createdAt) || 0) - (Number(a[1].createdAt) || 0)).forEach(([pid, poll]) => {
-          const votes = poll.votes || {};
-          const total = Object.keys(votes).length;
-          const myVote = votes[uid];
-          const card = document.createElement("div");
-          card.className = "card";
+      if (room === "r4") {
+        roomUnsubPolls = onValue(ref(db, "polls/r4"), (snap) => {
+          const data = snap.val() || {};
+          latestPolls = data;
+          pollListEl.innerHTML = "";
+          const entries = Object.entries(data).sort((a, b) => (Number(b[1].createdAt) || 0) - (Number(a[1].createdAt) || 0));
+          if (!entries.length) {
+            pollListEl.innerHTML = `<div class="empty-msg" style="margin-top:24px;">R4방에 진행 중인 투표가 없습니다.</div>`;
+            return;
+          }
+          entries.forEach(([pid, poll]) => {
+            const votes = poll.votes || {};
+            const total = Object.keys(votes).length;
+            const myVote = votes[uid];
+            const card = document.createElement("div");
+            card.className = "card";
 
-          const top = document.createElement("div");
-          top.className = "poll-top";
-          top.innerHTML = `
-            <div>
-              <div class="poll-q">${escapeHtml(poll.question)}${poll.edited ? ' <span class="edited-tag">(수정됨)</span>' : ""}</div>
-              <div class="msg-time">작성: ${escapeHtml(poll.author || "-")} · 총 ${total}표</div>
-            </div>
-          `;
+            const top = document.createElement("div");
+            top.className = "poll-top";
+            top.innerHTML = `
+              <div>
+                <div class="poll-q">${escapeHtml(poll.question)}${poll.edited ? ' <span class="edited-tag">(수정됨)</span>' : ""}</div>
+                <div class="msg-time">작성: ${escapeHtml(poll.author || "-")} · 총 ${total}표</div>
+              </div>
+            `;
 
-          const actions = document.createElement("div");
-          actions.className = "poll-actions";
+            const actions = document.createElement("div");
+            actions.className = "poll-actions";
 
-          const editBtn = document.createElement("button");
-          editBtn.type = "button";
-          editBtn.className = "ghost";
-          editBtn.textContent = "수정";
-          editBtn.onclick = () => {
-            editingPollId = pid;
-            editPollQ.value = poll.question || "";
-            editPollOpts.value = (poll.options || []).join(", ");
-            editPollModal.classList.add("open");
-          };
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "ghost";
+            editBtn.textContent = "수정";
+            editBtn.onclick = () => {
+              editingPollId = pid;
+              editPollQ.value = poll.question || "";
+              editPollOpts.value = (poll.options || []).join(", ");
+              editPollModal.classList.add("open");
+            };
 
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = "ghost";
-          delBtn.textContent = "삭제";
-          delBtn.onclick = () => {
-            if (!confirm("이 투표를 삭제할까요?")) return;
-            remove(ref(db, `polls/${pid}`)).catch(err => showError("투표 삭제 실패: " + err.message));
-          };
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "ghost";
+            delBtn.textContent = "삭제";
+            delBtn.onclick = () => {
+              if (!confirm("이 투표를 삭제할까요?")) return;
+              remove(ref(db, `polls/r4/${pid}`)).catch(err => showError("투표 삭제 실패: " + err.message));
+            };
 
-          actions.append(editBtn, delBtn);
-          top.appendChild(actions);
-          card.appendChild(top);
+            actions.append(editBtn, delBtn);
+            top.appendChild(actions);
+            card.appendChild(top);
 
-          (poll.options || []).forEach((opt, idx) => {
-            const count = Object.values(votes).filter(v => v === idx).length;
-            const pct = total ? Math.round((count / total) * 100) : 0;
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "poll-opt" + (myVote === idx ? " selected" : "");
-            btn.innerHTML = `<div class="poll-bar" style="width:${pct}%"></div><div class="poll-opt-content"><span>${escapeHtml(opt)}</span><span>${count}표 (${pct}%)</span></div>`;
-            btn.onclick = () => set(ref(db, `polls/${pid}/votes/${uid}`), idx).catch(err => showError("투표 실패: " + err.message));
-            card.appendChild(btn);
+            (poll.options || []).forEach((opt, idx) => {
+              const count = Object.values(votes).filter(v => v === idx).length;
+              const pct = total ? Math.round((count / total) * 100) : 0;
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "poll-opt" + (myVote === idx ? " selected" : "");
+              btn.innerHTML = `<div class="poll-bar" style="width:${pct}%"></div><div class="poll-opt-content"><span>${escapeHtml(opt)}</span><span>${count}표 (${pct}%)</span></div>`;
+              btn.onclick = () => set(ref(db, `polls/r4/${pid}/votes/${uid}`), idx).catch(err => showError("투표 실패: " + err.message));
+              card.appendChild(btn);
+            });
+            pollListEl.appendChild(card);
           });
-          pollListEl.appendChild(card);
-        });
-      }, (err) => showError("투표 읽기 실패: " + err.message));
+        }, (err) => showError("투표 읽기 실패: " + err.message));
+      } else {
+        latestPolls = {};
+        pollListEl.innerHTML = "";
+      }
+    }
+
+    signInAnonymously(auth).catch(err => {
+      showError(`익명 로그인 실패 (${err.code || "error"}): Firebase Authentication에서 익명 사용 설정을 확인하세요.`);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        statusDot.className = "err";
+        statusDot.title = "미연결";
+        return;
+      }
+      uid = user.uid;
+      statusDot.className = "ok";
+      statusDot.title = "연결됨";
+      clearError();
+      syncPresence();
+
+      if (!presenceSubscribed) {
+        presenceSubscribed = true;
+        onValue(ref(db, "presence"), (snap) => {
+          const data = snap.val() || {};
+          const entries = Object.values(data);
+          onlineBtn.textContent = `접속 ${entries.length}명`;
+          onlineList.innerHTML = "";
+          if (!entries.length) {
+            onlineList.innerHTML = `<div class="msg-time">접속 중인 사용자가 없습니다.</div>`;
+            return;
+          }
+          entries.forEach(u => {
+            const item = document.createElement("div");
+            item.className = "user-item";
+            const av = document.createElement("span");
+            av.className = "avatar";
+            renderAvatarContent(av, u.avatar || "", u.name || "익명");
+            const nm = document.createElement("span");
+            nm.textContent = u.name || "익명";
+            item.append(av, nm);
+            onlineList.appendChild(item);
+          });
+        }, (err) => showError("접속자 읽기 실패: " + err.message));
+      }
+
+      subscribeRoom();
     });
 
     document.getElementById("chatForm").onsubmit = (e) => {
       e.preventDefault();
       if (!nickname) { openProfileModal(); return; }
       if (!uid) {
-        showError("아직 인증 ID가 없습니다. 상단 오류 문구를 확인하거나 잠시 후 다시 시도하세요.");
+        showError("아직 인증 ID가 없습니다. 잠시 후 다시 시도하세요.");
         return;
       }
-      const input = document.getElementById("msgInput");
-      const text = input.value.trim();
+      const text = msgInput.value.trim();
       if (!text) return;
-      push(ref(db, "messages"), { uid, name: nickname, avatar: avatar || "", text, createdAt: serverTimestamp() })
+      push(ref(db, `messages/${currentRoom}`), {
+        uid, name: nickname, avatar: avatar || "", text, createdAt: serverTimestamp()
+      })
         .then(() => {
-          input.value = "";
+          msgInput.value = "";
           markSeenNow();
           clearError();
         })
@@ -822,15 +1025,18 @@
 
     document.getElementById("pollForm").onsubmit = (e) => {
       e.preventDefault();
+      if (currentRoom !== "r4") return;
       if (!nickname) { openProfileModal(); return; }
       if (!uid) {
-        showError("아직 인증 ID가 없습니다. 상단 오류 문구를 확인하세요.");
+        showError("아직 인증 ID가 없습니다. 잠시 후 다시 시도하세요.");
         return;
       }
       const q = document.getElementById("pollQ").value.trim();
       const opts = document.getElementById("pollOpts").value.split(",").map(s => s.trim()).filter(Boolean);
       if (!q || opts.length < 2) { alert("질문과 선택지를 2개 이상 입력하세요."); return; }
-      push(ref(db, "polls"), { question: q, options: opts, author: nickname, createdAt: serverTimestamp() })
+      push(ref(db, "polls/r4"), {
+        question: q, options: opts, author: nickname, createdAt: serverTimestamp()
+      })
         .then(() => { e.target.reset(); clearError(); })
         .catch(err => showError("투표 생성 실패: " + err.message));
     };
