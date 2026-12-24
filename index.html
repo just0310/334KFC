@@ -753,7 +753,7 @@
         .catch(err => showError("초기화 실패: " + err.message));
     };
 
-    // 투표 수정 (R4 전용)
+    // 투표수정 (R4 전용)
     document.getElementById("cancelEditPollBtn").onclick = () => {
       editingPollId = null;
       editPollModal.classList.remove("open");
