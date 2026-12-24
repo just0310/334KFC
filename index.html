@@ -89,7 +89,7 @@
     .chip-btn {
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border-2);
       border-radius: 6px; padding: 6px 9px; font-size: 12px; cursor: pointer; white-space: nowrap;
-      display: inline-flex; align-items: center; gap: 5px;
+      display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
     }
     select.chip-btn { outline: none; }
     #statusBadge {
@@ -172,12 +172,19 @@
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border-2);
       border-radius: 6px; padding: 5px 9px; font-size: 12px; cursor: pointer;
     }
-    #pollPanel { padding: 12px; overflow-y: auto; gap: 14px; }
+    #pollPanel, #gamePanel { padding: 12px; overflow-y: auto; gap: 14px; }
     .poll-toolbar { display: flex; justify-content: flex-end; gap: 8px; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
       padding: 12px; display: flex; flex-direction: column; gap: 8px;
     }
+    .link-btn {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface-2); border: 1px solid var(--border-2);
+      border-radius: 8px; padding: 12px 14px; color: var(--text);
+      text-decoration: none; font-size: 14px; font-weight: 600;
+    }
+    .link-btn span:last-child { color: var(--muted); font-size: 12px; }
     .poll-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .poll-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .poll-q { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
@@ -225,8 +232,15 @@
     <div class="tabs">
       <button class="tab active" data-target="chatPanel">채팅</button>
       <button class="tab" data-target="pollPanel">투표</button>
+      <button class="tab" data-target="gamePanel">게임</button>
     </div>
     <div class="header-right">
+      <a
+        class="chip-btn"
+        href="https://www.laasglobal.com/official_website/index.html?name=official_laas&store=1&srtl=3284.0.0.0"
+        target="_blank"
+        rel="noopener noreferrer"
+      >게임 열기</a>
       <span id="statusBadge">연결중</span>
       <button id="onlineBtn" class="chip-btn">접속 0명</button>
       <select id="themeSelect" class="chip-btn" aria-label="테마 선택">
@@ -273,6 +287,31 @@
         <button type="submit" class="primary" style="padding:10px;">투표 만들기</button>
       </form>
       <div id="pollList" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </section>
+
+    <section id="gamePanel" class="panel">
+      <div class="card">
+        <div class="poll-q">라스트 어사일럼 바로가기</div>
+        <p class="msg-time" style="font-size:12px; line-height:1.4;">새 탭에서 공식 페이지 또는 Google Play로 이동합니다.</p>
+        <a
+          class="link-btn"
+          href="https://www.laasglobal.com/official_website/index.html?name=official_laas&store=1&srtl=3284.0.0.0"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>공식 웹사이트 열기</span>
+          <span>새 탭 ↗</span>
+        </a>
+        <a
+          class="link-btn"
+          href="https://play.google.com/store/apps/details?id=com.phs.global&hl=ko"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Google Play에서 열기</span>
+          <span>스토어 ↗</span>
+        </a>
+      </div>
     </section>
   </main>
 
