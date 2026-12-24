@@ -164,6 +164,14 @@
       font-size: 14.5px; line-height: 1.45; word-break: break-word; white-space: pre-wrap;
     }
     .msg.mine .msg-bubble { background: var(--mine-bg); color: var(--mine-text); }
+    .msg-bubble.img-bubble {
+      padding: 4px; background: var(--surface-2); border: 1px solid var(--border-2);
+    }
+    .msg.mine .msg-bubble.img-bubble { background: var(--surface-2); }
+    .chat-img {
+      display: block; max-width: min(240px, 64vw); max-height: 300px;
+      border-radius: 9px; object-fit: cover; cursor: zoom-in;
+    }
     .edit-btn {
       background: none; border: none; color: var(--muted); font-size: 11px;
       cursor: pointer; padding: 2px 4px; white-space: nowrap; text-decoration: underline;
@@ -171,17 +179,23 @@
     .edited-tag { font-size: 10px; opacity: 0.7; margin-left: 4px; }
 
     .chat-input {
-      display: flex; gap: 8px; padding: 10px 12px; background: var(--surface);
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--surface);
       border-top: 1px solid var(--border);
       padding-bottom: max(10px, env(safe-area-inset-bottom));
     }
+    .img-upload-btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border-2);
+      border-radius: 8px; width: 42px; height: 42px; display: inline-flex;
+      align-items: center; justify-content: center; font-size: 18px;
+      cursor: pointer; flex-shrink: 0; user-select: none;
+    }
     input[type="text"], input[type="password"], select.full-select {
       flex: 1; background: var(--surface-2); border: 1px solid var(--border-2); color: var(--text);
-      border-radius: 8px; padding: 10px 12px; font-size: 15px; outline: none;
+      border-radius: 8px; padding: 10px 12px; font-size: 15px; outline: none; min-width: 0;
     }
     button.primary {
       background: var(--accent); color: var(--accent-text); border: none; border-radius: 8px;
-      padding: 0 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+      height: 42px; padding: 0 16px; font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0;
     }
     button.danger {
       background: var(--danger); color: #fff; border: none; border-radius: 8px;
@@ -244,6 +258,10 @@
       border-radius: 8px; padding: 9px 12px; font-size: 14px;
       display: flex; align-items: center; gap: 10px;
     }
+    #imgViewerImg {
+      max-width: 94vw; max-height: 88dvh; border-radius: 10px;
+      object-fit: contain; box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    }
   </style>
 </head>
 <body>
@@ -272,12 +290,16 @@
       <div id="missedBanner">
         <span id="missedTitle">안 읽은 채팅</span>
         <div class="missed-actions">
-          <button type="button" class="primary" id="jumpMissedBtn" style="padding:5px 10px; font-size:12px;">이동</button>
+          <button type="button" class="primary" id="jumpMissedBtn" style="height:auto; padding:5px 10px; font-size:12px;">이동</button>
           <button type="button" class="ghost" id="dismissMissedBtn">확인</button>
         </div>
       </div>
       <div id="messages"></div>
       <form class="chat-input" id="chatForm">
+        <label class="img-upload-btn" title="사진 보내기" aria-label="사진 보내기">
+          📷
+          <input type="file" id="chatImgInput" accept="image/*" style="display:none;" />
+        </label>
         <input type="text" id="msgInput" placeholder="길드채팅 메시지 / Pesan" autocomplete="off" />
         <button type="submit" class="primary">전송</button>
       </form>
@@ -287,11 +309,16 @@
       <form class="card" id="pollForm">
         <input type="text" id="pollQ" placeholder="투표 질문 / Pertanyaan" required />
         <input type="text" id="pollOpts" placeholder="선택지 쉼표 구분 (예: 치킨, 피자, 한식)" required />
-        <button type="submit" class="primary" style="padding:10px;">R4 투표 만들기</button>
+        <button type="submit" class="primary" style="height:auto; padding:10px;">R4 투표 만들기</button>
       </form>
       <div id="pollList" style="display:flex; flex-direction:column; gap:12px;"></div>
     </section>
   </main>
+
+  <!-- 이미지 크게 보기 모달 -->
+  <div id="imgViewerModal" class="modal-backdrop" style="z-index:120; cursor:zoom-out;">
+    <img id="imgViewerImg" src="" alt="채팅 이미지" />
+  </div>
 
   <!-- 설정 모달 -->
   <div id="settingsModal" class="modal-backdrop">
@@ -341,7 +368,7 @@
       <input type="password" id="r4PwInput" inputmode="numeric" maxlength="6" placeholder="비밀번호" required />
       <div class="modal-row">
         <button type="button" class="ghost" id="cancelR4PwBtn">취소</button>
-        <button type="submit" class="primary" style="padding:9px 16px;">입장</button>
+        <button type="submit" class="primary" style="height:auto; padding:9px 16px;">입장</button>
       </div>
     </form>
   </div>
@@ -364,7 +391,7 @@
       <input type="text" id="nickInput" maxlength="20" placeholder="닉네임" required />
       <div class="modal-row">
         <button type="button" class="ghost" id="closeNickBtn">닫기</button>
-        <button type="submit" class="primary" style="padding:10px 16px;">저장</button>
+        <button type="submit" class="primary" style="height:auto; padding:10px 16px;">저장</button>
       </div>
     </form>
   </div>
@@ -401,7 +428,7 @@
       <input type="text" id="editPollOpts" placeholder="선택지 쉼표 구분" required />
       <div class="modal-row">
         <button type="button" class="ghost" id="cancelEditPollBtn">취소</button>
-        <button type="submit" class="primary" style="padding:9px 14px;">저장</button>
+        <button type="submit" class="primary" style="height:auto; padding:9px 14px;">저장</button>
       </div>
     </form>
   </div>
@@ -461,13 +488,16 @@
     const subTabs = document.getElementById("subTabs");
     const chatTabBtn = document.getElementById("chatTabBtn");
     const chatPanel = document.getElementById("chatPanel");
-    const pollPanel = document.getElementById("pollPanel");
     const msgInput = document.getElementById("msgInput");
+    const chatImgInput = document.getElementById("chatImgInput");
     const messagesEl = document.getElementById("messages");
     const pollListEl = document.getElementById("pollList");
     const missedBanner = document.getElementById("missedBanner");
     const missedTitle = document.getElementById("missedTitle");
     const jumpMissedBtn = document.getElementById("jumpMissedBtn");
+
+    const imgViewerModal = document.getElementById("imgViewerModal");
+    const imgViewerImg = document.getElementById("imgViewerImg");
 
     const settingsModal = document.getElementById("settingsModal");
     const settingsAvatar = document.getElementById("settingsAvatar");
@@ -496,6 +526,12 @@
     const editPollModal = document.getElementById("editPollModal");
     const editPollQ = document.getElementById("editPollQ");
     const editPollOpts = document.getElementById("editPollOpts");
+
+    // 이미지 크게 보기 닫기
+    imgViewerModal.onclick = () => {
+      imgViewerModal.classList.remove("open");
+      imgViewerImg.src = "";
+    };
 
     function showChatTab() {
       document.querySelectorAll(".tab, .panel").forEach(el => el.classList.remove("active"));
@@ -564,6 +600,33 @@
       });
     }
 
+    function resizeChatImageToDataUrl(file, maxSide = 900, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("파일 읽기 실패"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("이미지 로드 실패"));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              const ratio = Math.min(maxSide / width, maxSide / height);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     function openProfileModal() {
       nickInput.value = nickname;
       pendingAvatar = avatar;
@@ -575,6 +638,33 @@
     updateRoomUI();
     updateProfileUI();
     if (!nickname) openProfileModal();
+
+    // 채팅 이미지 업로드
+    chatImgInput.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      chatImgInput.value = "";
+      if (!file) return;
+      if (!nickname) { openProfileModal(); return; }
+      if (!uid) {
+        showError("아직 인증 ID가 없습니다. 잠시 후 다시 시도하세요.");
+        return;
+      }
+      try {
+        const dataUrl = await resizeChatImageToDataUrl(file, 900, 0.72);
+        await push(ref(db, `messages/${currentRoom}`), {
+          uid,
+          name: nickname,
+          avatar: avatar || "",
+          image: dataUrl,
+          text: "",
+          createdAt: serverTimestamp()
+        });
+        markSeenNow();
+        clearError();
+      } catch (err) {
+        showError("이미지 전송 실패: " + err.message);
+      }
+    };
 
     // 설정 모달
     document.getElementById("settingsBtn").onclick = () => {
@@ -753,7 +843,7 @@
         .catch(err => showError("초기화 실패: " + err.message));
     };
 
-    // 투표수정 (R4 전용)
+    // 투표 수정 (R4 전용)
     document.getElementById("cancelEditPollBtn").onclick = () => {
       editingPollId = null;
       editPollModal.classList.remove("open");
@@ -839,36 +929,54 @@
             body.className = "msg-body";
 
             const time = m.createdAt ? new Date(Number(m.createdAt)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-            const editedHtml = m.edited ? `<span class="edited-tag">(수정됨)</span>` : "";
 
-            body.innerHTML = `
-              <div class="msg-header">
-                <span class="msg-name">${escapeHtml(m.name)}</span>
-                <span class="msg-time">${time}</span>
-              </div>
-              <div class="msg-row">
-                <div class="msg-bubble">${escapeHtml(m.text)}${editedHtml}</div>
-              </div>
-            `;
+            const header = document.createElement("div");
+            header.className = "msg-header";
+            header.innerHTML = `<span class="msg-name">${escapeHtml(m.name)}</span><span class="msg-time">${time}</span>`;
 
-            if (isMine) {
-              const editBtn = document.createElement("button");
-              editBtn.className = "edit-btn";
-              editBtn.textContent = "수정";
-              editBtn.onclick = () => {
-                const nextText = prompt("메시지 수정:", m.text);
-                if (nextText === null) return;
-                const trimmed = nextText.trim();
-                if (!trimmed || trimmed === m.text) return;
-                update(ref(db, `messages/${room}/${mid}`), {
-                  text: trimmed,
-                  edited: true,
-                  updatedAt: serverTimestamp()
-                }).catch(err => showError("수정 실패: " + err.message));
+            const row = document.createElement("div");
+            row.className = "msg-row";
+
+            if (m.image) {
+              const bubble = document.createElement("div");
+              bubble.className = "msg-bubble img-bubble";
+              const imgEl = document.createElement("img");
+              imgEl.className = "chat-img";
+              imgEl.src = m.image;
+              imgEl.alt = "이미지";
+              imgEl.onclick = () => {
+                imgViewerImg.src = m.image;
+                imgViewerModal.classList.add("open");
               };
-              body.querySelector(".msg-row").appendChild(editBtn);
+              bubble.appendChild(imgEl);
+              row.appendChild(bubble);
+            } else {
+              const bubble = document.createElement("div");
+              bubble.className = "msg-bubble";
+              const editedHtml = m.edited ? `<span class="edited-tag">(수정됨)</span>` : "";
+              bubble.innerHTML = `${escapeHtml(m.text || "")}${editedHtml}`;
+              row.appendChild(bubble);
+
+              if (isMine) {
+                const editBtn = document.createElement("button");
+                editBtn.className = "edit-btn";
+                editBtn.textContent = "수정";
+                editBtn.onclick = () => {
+                  const nextText = prompt("메시지 수정:", m.text);
+                  if (nextText === null) return;
+                  const trimmed = nextText.trim();
+                  if (!trimmed || trimmed === m.text) return;
+                  update(ref(db, `messages/${room}/${mid}`), {
+                    text: trimmed,
+                    edited: true,
+                    updatedAt: serverTimestamp()
+                  }).catch(err => showError("수정 실패: " + err.message));
+                };
+                row.appendChild(editBtn);
+              }
             }
 
+            body.append(header, row);
             wrap.append(av, body);
             messagesEl.appendChild(wrap);
           });
