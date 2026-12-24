@@ -104,6 +104,16 @@
       display: none; background: #3b1717; color: #ffd4d4; border-bottom: 1px solid #7a2c2c;
       padding: 8px 12px; font-size: 12px; line-height: 1.4; word-break: break-word;
     }
+    #missedBanner {
+      display: none; margin: 10px 12px 0; padding: 10px 12px;
+      background: var(--surface); border: 1px solid var(--accent);
+      border-radius: 10px; font-size: 12.5px; gap: 8px; flex-direction: column;
+      flex-shrink: 0;
+    }
+    #missedBanner.open { display: flex; }
+    .missed-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; gap: 8px; }
+    .missed-list { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
+    .missed-item { background: var(--surface-2); border-radius: 7px; padding: 7px 9px; line-height: 1.35; word-break: break-word; }
     #messages {
       flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px;
     }
@@ -220,6 +230,13 @@
 
   <main>
     <section id="chatPanel" class="panel active">
+      <div id="missedBanner">
+        <div class="missed-head">
+          <span id="missedTitle">부재중 채팅</span>
+          <button type="button" class="ghost" id="dismissMissedBtn">확인</button>
+        </div>
+        <div id="missedList" class="missed-list"></div>
+      </div>
       <div id="messages"></div>
       <form class="chat-input" id="chatForm">
         <input type="text" id="msgInput" placeholder="메시지 / Pesan" autocomplete="off" />
@@ -240,7 +257,6 @@
     </section>
   </main>
 
-  <!-- 닉네임 모달 -->
   <div id="nickModal" class="modal-backdrop">
     <form class="modal-box" id="nickForm">
       <h2>닉네임 입력 / Nama</h2>
@@ -252,7 +268,6 @@
     </form>
   </div>
 
-  <!-- 접속자 명단 모달 -->
   <div id="onlineModal" class="modal-backdrop">
     <div class="modal-box">
       <h2>현재 접속자</h2>
@@ -263,7 +278,6 @@
     </div>
   </div>
 
-  <!-- 초기화 비밀번호 모달 -->
   <div id="resetModal" class="modal-backdrop">
     <form class="modal-box" id="resetForm">
       <h2>채팅·투표 초기화</h2>
@@ -276,7 +290,6 @@
     </form>
   </div>
 
-  <!-- 투표 수정 모달 -->
   <div id="editPollModal" class="modal-backdrop">
     <form class="modal-box" id="editPollForm">
       <h2>투표 수정</h2>
@@ -315,6 +328,8 @@
     let subscribed = false;
     let editingPollId = null;
     let latestPolls = {};
+    let missedBaselineChecked = false;
+    let missedBaselineTs = 0;
 
     const themeSelect = document.getElementById("themeSelect");
     const savedTheme = localStorage.getItem("chat_theme") || "dark";
@@ -336,10 +351,62 @@
     const editPollModal = document.getElementById("editPollModal");
     const editPollQ = document.getElementById("editPollQ");
     const editPollOpts = document.getElementById("editPollOpts");
+    const missedBanner = document.getElementById("missedBanner");
+    const missedTitle = document.getElementById("missedTitle");
+    const missedList = document.getElementById("missedList");
     const messagesEl = document.getElementById("messages");
     const pollListEl = document.getElementById("pollList");
     const statusBadge = document.getElementById("statusBadge");
     const errorBanner = document.getElementById("errorBanner");
+
+    function getLastSeenKey() {
+      return uid ? `chat_last_seen_${uid}` : "chat_last_seen";
+    }
+
+    function markSeenNow() {
+      const now = Date.now();
+      localStorage.setItem(getLastSeenKey(), String(now));
+      localStorage.setItem("chat_last_seen", String(now));
+      missedBaselineTs = now;
+      missedBanner.classList.remove("open");
+      missedList.innerHTML = "";
+    }
+
+    function renderMissedBanner(sortedEntries) {
+      if (!missedBaselineChecked) {
+        missedBaselineChecked = true;
+        const stored = Number(localStorage.getItem(getLastSeenKey()) || localStorage.getItem("chat_last_seen") || 0);
+        if (!stored) {
+          markSeenNow();
+          return;
+        }
+        missedBaselineTs = stored;
+
+        const missed = sortedEntries.filter(([, m]) => {
+          const ts = Number(m.createdAt) || 0;
+          return ts > missedBaselineTs && m.uid !== uid;
+        });
+
+        if (!missed.length) {
+          missedBanner.classList.remove("open");
+          missedList.innerHTML = "";
+          return;
+        }
+
+        missedTitle.textContent = `부재중 채팅 ${missed.length}건`;
+        missedList.innerHTML = "";
+        missed.forEach(([, m]) => {
+          const time = m.createdAt ? new Date(Number(m.createdAt)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+          const row = document.createElement("div");
+          row.className = "missed-item";
+          row.innerHTML = `<strong>${escapeHtml(m.name || "익명")}</strong> <span class="msg-time">${time}</span><div>${escapeHtml(m.text || "")}</div>`;
+          missedList.appendChild(row);
+        });
+        missedBanner.classList.add("open");
+      }
+    }
+
+    document.getElementById("dismissMissedBtn").onclick = markSeenNow;
 
     function showError(msg) {
       errorBanner.style.display = "block";
@@ -386,6 +453,8 @@
       Promise.all([remove(ref(db, "messages")), remove(ref(db, "polls"))])
         .then(() => {
           resetModal.classList.remove("open");
+          missedBanner.classList.remove("open");
+          missedList.innerHTML = "";
           clearError();
         })
         .catch(err => showError("초기화 실패: " + err.message));
@@ -480,47 +549,49 @@
 
       onValue(ref(db, "messages"), (snap) => {
         const data = snap.val() || {};
+        const sorted = Object.entries(data).sort((a, b) => (Number(a[1].createdAt) || 0) - (Number(b[1].createdAt) || 0));
+
+        renderMissedBanner(sorted);
+
         messagesEl.innerHTML = "";
-        Object.entries(data)
-          .sort((a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0))
-          .forEach(([mid, m]) => {
-            const isMine = m.uid === uid;
-            const wrap = document.createElement("div");
-            wrap.className = "msg" + (isMine ? " mine" : "");
+        sorted.forEach(([mid, m]) => {
+          const isMine = m.uid === uid;
+          const wrap = document.createElement("div");
+          wrap.className = "msg" + (isMine ? " mine" : "");
 
-            const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-            const editedHtml = m.edited ? `<span class="edited-tag">(수정됨)</span>` : "";
+          const time = m.createdAt ? new Date(Number(m.createdAt)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+          const editedHtml = m.edited ? `<span class="edited-tag">(수정됨)</span>` : "";
 
-            wrap.innerHTML = `
-              <div class="msg-header">
-                <span class="msg-name">${escapeHtml(m.name)}</span>
-                <span class="msg-time">${time}</span>
-              </div>
-              <div class="msg-row">
-                <div class="msg-bubble">${escapeHtml(m.text)}${editedHtml}</div>
-              </div>
-            `;
+          wrap.innerHTML = `
+            <div class="msg-header">
+              <span class="msg-name">${escapeHtml(m.name)}</span>
+              <span class="msg-time">${time}</span>
+            </div>
+            <div class="msg-row">
+              <div class="msg-bubble">${escapeHtml(m.text)}${editedHtml}</div>
+            </div>
+          `;
 
-            if (isMine) {
-              const editBtn = document.createElement("button");
-              editBtn.className = "edit-btn";
-              editBtn.textContent = "수정";
-              editBtn.onclick = () => {
-                const nextText = prompt("메시지 수정:", m.text);
-                if (nextText === null) return;
-                const trimmed = nextText.trim();
-                if (!trimmed || trimmed === m.text) return;
-                update(ref(db, `messages/${mid}`), {
-                  text: trimmed,
-                  edited: true,
-                  updatedAt: serverTimestamp()
-                }).catch(err => showError("수정 실패: " + err.message));
-              };
-              wrap.querySelector(".msg-row").appendChild(editBtn);
-            }
+          if (isMine) {
+            const editBtn = document.createElement("button");
+            editBtn.className = "edit-btn";
+            editBtn.textContent = "수정";
+            editBtn.onclick = () => {
+              const nextText = prompt("메시지 수정:", m.text);
+              if (nextText === null) return;
+              const trimmed = nextText.trim();
+              if (!trimmed || trimmed === m.text) return;
+              update(ref(db, `messages/${mid}`), {
+                text: trimmed,
+                edited: true,
+                updatedAt: serverTimestamp()
+              }).catch(err => showError("수정 실패: " + err.message));
+            };
+            wrap.querySelector(".msg-row").appendChild(editBtn);
+          }
 
-            messagesEl.appendChild(wrap);
-          });
+          messagesEl.appendChild(wrap);
+        });
         messagesEl.scrollTop = messagesEl.scrollHeight;
       }, (err) => showError("채팅 읽기 실패: " + err.message));
 
@@ -528,7 +599,7 @@
         const data = snap.val() || {};
         latestPolls = data;
         pollListEl.innerHTML = "";
-        Object.entries(data).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0)).forEach(([pid, poll]) => {
+        Object.entries(data).sort((a, b) => (Number(b[1].createdAt) || 0) - (Number(a[1].createdAt) || 0)).forEach(([pid, poll]) => {
           const votes = poll.votes || {};
           const total = Object.keys(votes).length;
           const myVote = votes[uid];
@@ -597,7 +668,11 @@
       const text = input.value.trim();
       if (!text) return;
       push(ref(db, "messages"), { uid, name: nickname, text, createdAt: serverTimestamp() })
-        .then(() => { input.value = ""; clearError(); })
+        .then(() => {
+          input.value = "";
+          markSeenNow();
+          clearError();
+        })
         .catch(err => showError("전송 실패: " + err.message));
     };
 
